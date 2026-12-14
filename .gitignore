@@ -1,0 +1,37 @@
+# Signing material — never commit
+*.keystore
+*.pass
+signing/
+stillwatch-signing-backup/
+
+# Build output
+build/
+
+# Local working state
+snapshots/
+candidates/
+previews/
+mockup/
+icon-candidates/
+style-guide/
+assets-bg/
+
+# Local captures and scratch
+*.png
+!screenshots/*.png
+*.wav
+*.jpg
+!screenshots/*.jpg
+fetch_*.py
+eas-weekly-test-preview.wav
+holiday-variants-preview.jpg
+moon-phase-preview.png
+chip-icon-preview-*.png
+
+# Project bookkeeping (not part of the published source)
+DESIGN.md
+PUBLISH-PREP.md
+THREAD-PARSE-*.md
+PREP-REPORT-*.md
+
+*.apk
