@@ -110,18 +110,18 @@ scene is on screen.
 
 ## Install (sideload)
 
-Stillwatch WX is distributed as a signed APK on the GitHub Releases page —
-there is no Play Store listing (the Portal has no Google services).
+Stillwatch WX is distributed as a signed APK on the GitHub Releases page — there is no Play Store listing (the Portal has no Google services).
 
-1. Download the APK from Releases.
-2. Put the Portal in a state that accepts ADB installs (developer ADB over
-   the network), then:
-   `adb connect <portal-ip>:5555`
-   `adb install stillwatch-wx.apk`
-3. Launch **Stillwatch WX** from the Portal's app grid. On first run it
-   opens Settings: tap Change (or Detect ZIP), enter the 5 digits, and
-   tap Look up ZIP. Nothing is fetched for any place you haven't chosen
-   — the app ships with no location baked in.
+The short version: enable ADB on the Portal (**Settings → Debug → ADB Enabled**, Meta PIN required — the switch turns off at every reboot, so re-enable it after any restart), then from a computer on the same network:
+
+```
+adb connect <portal-ip>:5555
+adb install stillwatch-wx.apk
+```
+
+Approve the debugging prompt on the Portal's screen, launch **Stillwatch WX** from the app grid, and enter your 5-digit postal code.
+
+**Full step-by-step instructions, including USB install, updating, and troubleshooting: [INSTALL.md](INSTALL.md).**
 
 Verify your download against the release signing certificate:
 
@@ -129,8 +129,7 @@ Verify your download against the release signing certificate:
 SHA-256: 9C:8D:30:23:61:CD:1B:B6:16:47:3E:DB:5E:AC:FC:C0:7F:AF:84:15:F2:75:CB:9C:62:29:90:9D:84:43:CB:7A
 ```
 
-(`apksigner verify --print-certs stillwatch-wx.apk` prints the fingerprint
-of the APK you have.)
+(`apksigner verify --print-certs stillwatch-wx.apk` prints the fingerprint of the APK you have.)
 
 ## Build from source
 
