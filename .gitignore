@@ -35,3 +35,4 @@ THREAD-PARSE-*.md
 PREP-REPORT-*.md
 
 *.apk
+!docs/*.png
