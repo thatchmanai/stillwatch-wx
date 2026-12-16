@@ -1,5 +1,7 @@
 # Stillwatch WX
 
+[![Get it on OpenPortal](https://openportal.cc/openportal-badge.svg)](https://openportal.cc/apps/dev.portal.weather)
+
 A weather clock for the **Meta Portal (Gen 1, 2018, "aloha")** and
 **Portal Mini ("omni")** — the smart displays Meta left behind. Stillwatch
 WX turns one into a quiet, always-on weather station: a big readable
@@ -120,6 +122,8 @@ adb install stillwatch-wx.apk
 ```
 
 Approve the debugging prompt on the Portal's screen, launch **Stillwatch WX** from the app grid, and enter your 5-digit postal code.
+
+No `adb` on your computer? With ADB enabled as above, plug the Portal in with a USB-C data cable and install it from the browser with [OpenPortal](https://openportal.cc/apps/dev.portal.weather) (Chrome or Edge).
 
 **Full step-by-step instructions, including USB install, updating, and troubleshooting: [INSTALL.md](INSTALL.md).**
 
