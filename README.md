@@ -6,7 +6,8 @@ A weather clock for the **Meta Portal (Gen 1, 2018, "aloha")** and
 **Portal Mini ("omni")** — the smart displays Meta left behind. Stillwatch
 WX turns one into a quiet, always-on weather station: a big readable
 clock, current conditions, the next hours, a 7-day outlook, animated
-radar, and real severe-weather alerting, all in a single framework-only
+radar, and severe-weather alerting (best-effort — see Known
+limitations), all in a single framework-only
 Android app with no Google services.
 
 **No account, no ads, no analytics, no server. Stillwatch watches the
@@ -36,9 +37,12 @@ weather, not you.**
   shown as a colored banner (Warning / Watch / Advisory) with tap-for-detail.
 - **Alert tone** — severe warnings sound a tone (armed/disarmed from the
   7-DAY header chip or Settings). Choose the classic 1050 Hz weather-radio
-  tone or an EAS weekly-test style sequence. Only warnings rated Severe or
-  Extreme sound, once per alert. Fresh installs default to the classic
-  tone; the EAS sequence is opt-in.
+  tone or Stutter, a two-tone pattern chopped into short bursts. Only
+  warnings rated Severe or Extreme sound, once per alert. Fresh installs
+  default to the classic tone; Stutter is opt-in. Warnings already in
+  progress when
+  the app first polls — at setup, or after a location change — are
+  baselined silently: they appear as banners without sounding.
 - **Night face** — a dim, minimal clock from 10 PM to 7 AM. A severe,
   tone-worthy alert takes the whole screen over in red until you tap to
   acknowledge it.
@@ -65,11 +69,15 @@ weather, not you.**
   ALERTS UNREACHABLE (never a silent "all clear"), a half-dead one reads
   PARTIAL, and an alert that expires while its feed is down is marked
   UNVERIFIED. The radar likewise labels stale frames and missing layers
-  instead of presenting an empty map as live weather. Nothing on the
-  face is ever a fabricated value standing in for a measurement.
+  instead of presenting an empty map as live weather. Fields a
+  source doesn't publish are shown as absent rather than invented,
+  with two disclosed exceptions in NWS-source mode: a missing day's
+  high borrows the next day's, and a missing sky code shows as
+  partly cloudy.
 - **Recent alerts** — Settings keeps the last 20 alerts seen, with source
   (NWS or IPAWS) and whether the tone sounded: the "while you were out"
-  record.
+  record. The Settings page shows the latest three, with a count of
+  the earlier ones.
 - **Optional details** — narrative summary, sunrise/sunset, wind direction
   and gusts, UV max, precipitation amounts, air quality, the radar page,
   and the conditions board, each behind its own toggle, all off by
@@ -165,21 +173,25 @@ JPGs into `assets/` named `bg_<name>.jpg` for the names in `ALL_BGS` in
 
 ## Data credits
 
-- **Open-Meteo** — forecast and air-quality data, CC BY 4.0.
+- **Open-Meteo** — forecast and air-quality data,
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
   https://open-meteo.com
 - **National Weather Service / NOAA** — alerts and the backup forecast
   (api.weather.gov). US government works, public domain.
-- **FEMA IPAWS-OPEN** — EAS alert feed. Alert content is US government
-  work; the credit is a courtesy.
+- **FEMA IPAWS-OPEN** — EAS alert feed. Alerts originate with
+  federal, state, and local authorities; the credit is a courtesy.
 - **FCC** — county lookup (Census Block API), used to aim IPAWS civil
   alerts at the right county. US government work, public domain.
 - **Zippopotam.us** — fallback ZIP-code lookup (api.zippopotam.us),
   contacted only when Open-Meteo geocoding fails.
-- **ipwho.is** — the optional ZIP suggestion at first setup (geo-IP);
-  nothing is sent anywhere the weather services don't already see.
-- **RainViewer** — radar imagery. https://www.rainviewer.com
-- **Esri** — satellite and basemap tiles, per Esri's terms; the radar
-  view renders its attribution as "Map © Esri, OSM" (OpenStreetMap
+- **ipwho.is** — the optional ZIP suggestion at first setup (geo-IP).
+  Tapping Detect ZIP sends your device's public IP address to
+  ipwho.is to suggest a ZIP; nothing is sent unless you tap it.
+- **RainViewer** — radar imagery, via its public API (free for
+  personal and educational use with attribution, per RainViewer's
+  API terms as read Dec 25, 2026). https://www.rainviewer.com
+- **Esri** — satellite and basemap tiles; the radar view renders
+  its attribution as "Map © Esri, OSM" (OpenStreetMap
   contributors).
 
 ## Photo credits
@@ -187,7 +199,10 @@ JPGs into `assets/` named `bg_<name>.jpg` for the names in `ALL_BGS` in
 The background photos bundled in the release APK, as credited on the
 app's face. All bundled photos were cropped and/or resized to fit the
 display; the licenses linked below are the licenses of the original
-works.
+works. The photos are not covered by the PolyForm license (see
+License, below): each photo, including its cropped or resized form,
+stays under its own linked license, and BY-SA photos are shared
+under that same BY-SA license.
 
 - Clear day — Photo: kosun · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) · via Openverse
 - Clear night — Photo: ESO/Y. Beletsky · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · via Openverse
@@ -240,6 +255,15 @@ only source of weather safety information — feedback is welcomed.
   until it has fired for real at least once. (Stated by the
   developer, Dec 12, 2026: "I had no way to simulate NWS alert" —
   recorded here so it is known before anyone relies on it.)
+- **Postal-code setup takes the first matching place.** A 5-digit
+  code is resolved to Open-Meteo's first matching place, and the
+  same code can exist in several countries. After setup, check the
+  place name on the face — if it names the wrong town, the code
+  landed on a different match.
+- **Outside the US, alert polling still runs.** The Settings card
+  is replaced by the "US locations" line, but the app keeps polling
+  the US alert feeds and the main-face chip can show a
+  partial-alerts state for a non-US location.
 
 ## License
 

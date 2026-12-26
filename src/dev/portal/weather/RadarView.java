@@ -29,7 +29,7 @@ import java.util.Locale;
 
 /**
  * Animated radar page (v2.58): RainViewer precipitation tiles
- * composited over a CARTO dark base map, drawn natively — no
+ * composited over an Esri dark base map, drawn natively — no
  * WebView. Pinch zooms (re-fetched at the new zoom on release),
  * one-finger drag pans (committed on release), double-tap
  * returns home. Frames are pre-composited bitmaps so the
@@ -240,7 +240,7 @@ public class RadarView extends View {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(10000);
         c.setReadTimeout(15000);
-        c.setRequestProperty("User-Agent", "PortalWeather/2.92");
+        c.setRequestProperty("User-Agent", "PortalWeather/2.94");
         try {
             InputStream in = c.getInputStream();
             ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -256,8 +256,8 @@ public class RadarView extends View {
         }
     }
 
-    /** Esri dark-gray canvas tiles (free with attribution, no
-     *  key). CARTO's raster endpoint went key-gated — its tiles
+    /** Esri dark-gray canvas tiles (attribution rendered on the
+     *  radar). CARTO's raster endpoint went key-gated — its tiles
      *  now arrive as "API KEY REQUIRED" watermarks.
      *  The baseCache lock is held ONLY around the map
      *  get/put (adversarial-review fix): the old synchronized

@@ -5,6 +5,33 @@ before 2.53 were the long climb from a static clock to a real weather
 station; this changelog covers the final stretch to the first public
 release.
 
+## 2.94 — New alert tone style: Stutter
+- The alternate alert sound is now Stutter: a two-tone pair
+  chopped into short bursts — eight bursts, a pause, then
+  eight more. Settings picks Classic (1050 Hz) or Stutter,
+  as before; an install that had the previous alternate
+  style selected gets Stutter in its place.
+- Version strings updated to 2.94 throughout, including
+  the radar view's User-Agent — the leftover disclosed in
+  the 2.93 entry below is now current.
+- This release is the first publication of everything in
+  the 2.93 entry below (first-run ZIP entry); 2.93 was
+  never released on its own.
+
+## 2.93 — First-run ZIP entry, unhidden
+- Fixed: on a fresh install (no location set yet), opening Settings
+  left the ZIP keypad collapsed behind a "Change" button, hiding the
+  manual ZIP entry path at the moment a first-run user needs it.
+  With no location set, Settings now opens with the keypad
+  already up; once collapsed, the button reads "Enter ZIP" until
+  a location exists (then "Change", as before).
+- Version strings (About fallback version, MainActivity HTTP
+  User-Agent) updated to 2.93.
+- Known leftover, disclosed: the radar view's requests still carry
+  a "PortalWeather/2.92" User-Agent string. No behavior effect; it
+  is named here rather than silently carried, and is left for the
+  next version instead of rebuilding this one.
+
 ## 2.92 — Geography wording, corrected
 - About's geography line now reads "Forecasts: worldwide · Alerts: US
   only · Setup: 5-digit postal code." Setup never was US-only: it takes

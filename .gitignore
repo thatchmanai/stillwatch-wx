@@ -23,7 +23,6 @@ assets-bg/
 *.jpg
 !screenshots/*.jpg
 fetch_*.py
-eas-weekly-test-preview.wav
 holiday-variants-preview.jpg
 moon-phase-preview.png
 chip-icon-preview-*.png

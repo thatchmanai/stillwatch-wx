@@ -154,7 +154,7 @@ public class MainActivity extends Activity {
     private boolean optRadar = false;
     private int radarStyle = 1;
     private boolean alertArmed = true;
-    private String toneStyle = "classic"; // "eas" | "classic" (v2.84; default classic since v2.88)
+    private String toneStyle = "classic"; // "stutter" | "classic" (v2.84; default classic since v2.88)
     private Button alertArmView;
     private Button toneStyleView;
     // Units (v2.88): false = US customary (degF, mph, inHg),
@@ -266,7 +266,7 @@ public class MainActivity extends Activity {
     // conjunction for compatibility.
     private boolean nwsBaselineDone = false;
     private boolean ipawsBaselineDone = false;
-    private boolean tonePlaying = false;
+    private volatile boolean tonePlaying = false;
     // v2.85: forecast-source redundancy + staleness + history +
     // night takeover state.
     private String forecastSource = "auto";
@@ -584,6 +584,9 @@ public class MainActivity extends Activity {
         locZip = prefs.getString("zip", locZip);
         locationSet = !locZip.isEmpty();
         toneStyle = prefs.getString("toneStyle", "classic");
+        // v2.94: the alternate style's stored value was
+        // renamed; map the old value to the current style.
+        if ("eas".equals(toneStyle)) toneStyle = "stutter";
         countryCode = prefs.getString("countryCode", "US");
         metricUnits = prefs.contains("units")
             ? "metric".equals(prefs.getString("units", "us"))
@@ -3290,15 +3293,9 @@ public class MainActivity extends Activity {
         return null;
     }
 
-    // The NWS warning alarm tone, synthesized — no audio file.
-    // The tone is a published federal specification (a single
-    // 1050 Hz sine, broadcast 10 s on NOAA Weather Radio; the
-    // EAS attention signal minimum is 8 s), and U.S. federal
-    // government works are not copyright-protected (17 USC 105),
-    // so there is nothing to license and nothing owned to copy:
-    // this generates the frequency itself, exactly as a weather
-    // radio receiver expects to hear it. Played on the ALARM
-    // stream so a warning is heard even if media volume is low.
+    // The alert tones are synthesized in code — no audio
+    // file. Played on the ALARM stream so a warning is
+    // heard even if media volume is low.
     private void playAlertTone() {
         if (tonePlaying) return;
         tonePlaying = true;
@@ -3319,20 +3316,40 @@ public class MainActivity extends Activity {
                     AudioTrack.MODE_STREAM, 0);
                 track.play();
                 // The alert sound is synthesized in code — no
-                // audio file. v2.80 made the EAS weekly-test
-                // sequence the sound; v2.84 adds the choice:
-                // toneStyle "eas" (the sequence) or "classic"
-                // (the original 1050 Hz tone, pre-v2.80).
+                // audio file. toneStyle picks the builder:
+                // "classic" (a plain 1050 Hz sine) or
+                // "stutter" (a chopped two-tone pattern).
                 boolean classic = "classic".equals(toneStyle);
-                short[] samples = classic ? buildClassicSamples(sr) : buildEasSamples(sr);
+                short[] samples = classic ? buildClassicSamples(sr) : buildStutterSamples(sr);
                 Log.i("PortalWeather", "alert tone started ("
-                    + (classic ? "classic 1050 Hz" : "EAS weekly-test sequence")
-                    + ", " + (samples.length / sr) + " s)");
+                    + (classic ? "classic 1050 Hz" : "stutter")
+                    + ", " + Math.round(samples.length / (double) sr) + " s)");
                 int written = 0;
                 while (written < samples.length) {
                     int n = Math.min(sr / 10, samples.length - written);
                     track.write(samples, written, n);
                     written += n;
+                }
+                // write() returns once samples are buffered,
+                // not played: wait for the playback head to
+                // reach the end so release() does not cut off
+                // the buffered tail (up to the buffer size).
+                // The wait is capped at the buffer tail plus
+                // margin, and ends early if the head stops
+                // advancing (a stalled head never reaches the
+                // exact final frame on some devices).
+                long deadline = System.currentTimeMillis() + 2500;
+                int lastHead = -1, stillPolls = 0;
+                while (track.getPlaybackHeadPosition() < samples.length
+                        && System.currentTimeMillis() < deadline) {
+                    int head = track.getPlaybackHeadPosition();
+                    if (head == lastHead) {
+                        if (++stillPolls >= 4) break;
+                    } else {
+                        stillPolls = 0;
+                        lastHead = head;
+                    }
+                    Thread.sleep(50);
                 }
                 track.stop();
                 Log.i("PortalWeather", "alert tone finished");
@@ -3363,25 +3380,19 @@ public class MainActivity extends Activity {
         return out;
     }
 
-    /** The EAS weekly-test sequence (v2.80, Scott): three
-     *  SAME-style FSK bursts (520.83 baud, mark 2083.3 Hz /
-     *  space 1562.5 Hz, preamble warble then data), the
-     *  853+960 Hz two-tone attention signal, and three
-     *  shorter end-of-message bursts — about 11.4 s total.
-     *  A synthesized sound-alike for this unit, matching the
-     *  preview Scott approved (eas-weekly-test-preview.wav). */
-    private static short[] buildEasSamples(int sr) {
-        ToneWriter w = new ToneWriter(sr * 13);
-        for (int i = 0; i < 3; i++) {
-            w.fsk(1.0, 100 + i, sr);
-            if (i < 2) w.silence(0.35, sr);
-        }
-        w.silence(0.5, sr);
-        w.dual(4.0, sr);
-        w.silence(0.4, sr);
-        for (int i = 0; i < 3; i++) {
-            w.fsk(0.75, 200 + i, sr);
-            if (i < 2) w.silence(0.3, sr);
+    /** The Stutter alert tone (v2.94): a 1150 + 1257 Hz
+     *  two-tone pair chopped into short bursts — eight
+     *  0.18 s bursts with 0.12 s gaps and 10 ms ramps, a
+     *  0.42 s pause, then eight bursts again. About 5 s
+     *  total. */
+    private static short[] buildStutterSamples(int sr) {
+        ToneWriter w = new ToneWriter(sr * 6);
+        for (int group = 0; group < 2; group++) {
+            for (int i = 0; i < 8; i++) {
+                w.pair(1150, 1257, 0.18, sr);
+                if (i < 7) w.silence(0.12, sr);
+            }
+            if (group == 0) w.silence(0.42, sr);
         }
         short[] out = new short[w.pos];
         System.arraycopy(w.buf, 0, out, 0, w.pos);
@@ -3391,40 +3402,20 @@ public class MainActivity extends Activity {
     private static class ToneWriter {
         final short[] buf;
         int pos = 0;
-        private double phase = 0;
 
         ToneWriter(int capacity) { buf = new short[capacity]; }
 
         void silence(double secs, int sr) { pos += (int) (sr * secs); }
 
-        void fsk(double secs, int seed, int sr) {
-            java.util.Random rnd = new java.util.Random(seed);
-            double baud = 520.83, spb = sr / baud;
+        void pair(double f1, double f2, double secs, int sr) {
             int total = (int) (sr * secs);
-            int ramp = (int) (sr * 0.005);
-            int nbits = (int) (secs * baud) + 1;
-            int[] bits = new int[nbits];
-            for (int i = 0; i < nbits; i++)
-                bits[i] = i < 32 ? (i % 2) : (rnd.nextBoolean() ? 1 : 0);
-            for (int n = 0; n < total; n++) {
-                int bit = bits[Math.min((int) (n / spb), nbits - 1)];
-                double f = bit == 1 ? 2083.3 : 1562.5;
-                phase += 2 * Math.PI * f / sr;
-                double env = Math.min(1.0,
-                    Math.min(n / (double) ramp, (total - n) / (double) ramp));
-                buf[pos++] = (short) (Math.sin(phase) * 0.8 * env * Short.MAX_VALUE);
-            }
-        }
-
-        void dual(double secs, int sr) {
-            int total = (int) (sr * secs);
-            int ramp = (int) (sr * 0.05);
+            int ramp = (int) (sr * 0.01);
             for (int n = 0; n < total; n++) {
                 double t = n / (double) sr;
                 double env = Math.min(1.0,
                     Math.min(n / (double) ramp, (total - n) / (double) ramp));
-                double v = (Math.sin(2 * Math.PI * 853 * t)
-                    + Math.sin(2 * Math.PI * 960 * t)) * 0.42;
+                double v = (Math.sin(2 * Math.PI * f1 * t)
+                    + Math.sin(2 * Math.PI * f2 * t)) * 0.42;
                 buf[pos++] = (short) (v * env * Short.MAX_VALUE);
             }
         }
@@ -3715,7 +3706,7 @@ public class MainActivity extends Activity {
 
         // ---- LEFT: About ----
         LinearLayout aboutCard = settingsCard("ABOUT");
-        String ver = "2.92";
+        String ver = "2.94";
         try {
             ver = getPackageManager().getPackageInfo(
                 getPackageName(), 0).versionName;
@@ -3869,11 +3860,11 @@ public class MainActivity extends Activity {
         armLp.setMargins(0, 0, 4, 0);
         alertArmView.setLayoutParams(armLp);
         armRow.addView(alertArmView);
-        // Alert sound choice (v2.84): EAS weekly-test sequence
-        // or the classic 1050 Hz tone.
+        // Alert sound choice (v2.84): the Stutter tone or
+        // the classic 1050 Hz tone.
         toneStyleView = settingsButton("");
         toneStyleView.setOnClickListener(v -> {
-            toneStyle = "eas".equals(toneStyle) ? "classic" : "eas";
+            toneStyle = "stutter".equals(toneStyle) ? "classic" : "stutter";
             savePrefs();
             refreshSettingsWidgets();
         });
@@ -4031,7 +4022,7 @@ public class MainActivity extends Activity {
                     suggestUseBtn.setVisibility(View.VISIBLE);
                 } else {
                     suggestText.setText("Couldn't detect a ZIP from "
-                        + "the network \u2014 enter it with Change.");
+                        + "the network \u2014 enter it with the keypad.");
                     suggestUseBtn.setVisibility(View.GONE);
                 }
             });
@@ -4154,9 +4145,18 @@ public class MainActivity extends Activity {
 
     private void openSettings() {
         zipBuffer = locZip;
-        keypadOpen = false;
-        keypadSection.setVisibility(View.GONE);
-        changeBtn.setText("Change");
+        if (!locationSet) {
+            // v2.93: no location yet — manual entry must not hide
+            // behind Change (Scott's bug report, Dec 17, 2026).
+            // Open with the keypad already up.
+            keypadOpen = true;
+            keypadSection.setVisibility(View.VISIBLE);
+            changeBtn.setText("Cancel");
+        } else {
+            keypadOpen = false;
+            keypadSection.setVisibility(View.GONE);
+            changeBtn.setText("Change");
+        }
         if (suggestBanner != null) suggestBanner.setVisibility(View.GONE);
         resetArmed = false;
         if (resetBtn != null) resetBtn.setText("Reset to defaults");
@@ -4181,7 +4181,9 @@ public class MainActivity extends Activity {
     private void collapseKeypad() {
         keypadOpen = false;
         keypadSection.setVisibility(View.GONE);
-        changeBtn.setText("Change");
+        // v2.93: until a location exists, the button names what it
+        // actually does — it is the manual entry path.
+        changeBtn.setText(locationSet ? "Change" : "Enter ZIP");
     }
 
     private void refreshSettingsWidgets() {
@@ -4241,7 +4243,7 @@ public class MainActivity extends Activity {
         }
         if (toneStyleView != null) {
             toneStyleView.setText("Alert sound: "
-                + ("classic".equals(toneStyle) ? "Classic (1050 Hz)" : "EAS weekly test"));
+                + ("classic".equals(toneStyle) ? "Classic (1050 Hz)" : "Stutter"));
             styleSelected(toneStyleView, false);
         }
         if (unitsView != null) {
@@ -4709,7 +4711,7 @@ public class MainActivity extends Activity {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(connectMs);
         c.setReadTimeout(readMs);
-        c.setRequestProperty("User-Agent", "StillwatchWX/2.92");
+        c.setRequestProperty("User-Agent", "StillwatchWX/2.94");
         StringBuilder sb = new StringBuilder();
         try {
             int rc = c.getResponseCode();

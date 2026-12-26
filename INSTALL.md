@@ -1,6 +1,6 @@
 # Installing Stillwatch WX on a Meta Portal
 
-Stillwatch WX is distributed as a signed APK through GitHub Releases. There is no Play Store listing; the Portal has no Google services. Installation uses ADB, the Android developer bridge that Meta officially enabled on Portal devices in 2026. Nothing in this procedure modifies system software, and it can be undone by uninstalling the app.
+Stillwatch WX is distributed as a signed APK through GitHub Releases. There is no Play Store listing; the Portal has no Google services. Installation uses ADB, the Android Debug Bridge included in Portal firmware (Settings → Debug → ADB Enabled). Nothing in this procedure modifies system software, and it can be undone by uninstalling the app.
 
 ## What you need
 
@@ -15,7 +15,7 @@ An assistant with shell access on your computer can run every computer-side step
 
 ## Step 1 — Download and verify the APK
 
-Download `stillwatch-wx.apk` from the Releases page of this repository. To confirm the file is the genuine release, check its signing certificate:
+Download `stillwatch-wx.apk` from the Releases page of this repository. To confirm the file is the genuine release, check its signing certificate against the fingerprint below — take the fingerprint from this repository's page on github.com itself, not from any file that arrived alongside a download:
 
 ```
 apksigner verify --print-certs stillwatch-wx.apk
@@ -55,7 +55,7 @@ adb connect <portal-ip>:5555
 adb install stillwatch-wx.apk
 ```
 
-The first connection puts an **"Allow USB debugging?"** prompt on the Portal's screen (it says USB even though the connection is over Wi-Fi). Tap **Allow**. Checking "Always allow from this computer" makes later connections, including update installs, go through without the prompt.
+The first connection puts an **"Allow USB debugging?"** prompt on the Portal's screen (it says USB even though the connection is over Wi-Fi). Tap **Allow**. Checking "Always allow from this computer" makes later connections, including update installs, go through without the prompt. Only check it on a computer you own and trust — it authorizes that computer for future connections without asking. Turning **ADB Enabled** off blocks connections while it is off, but does not revoke a saved authorization; this guide has not verified a revoke route on the Portal.
 
 `adb install` should end with `Success`.
 
@@ -63,7 +63,7 @@ The first connection puts an **"Allow USB debugging?"** prompt on the Portal's s
 
 ## Step 5 — Launch and set your location
 
-Open the Portal's app grid and launch **Stillwatch WX**. On first run it opens Settings. Tap **Change** (or **Detect ZIP**), enter your 5-digit postal code, and tap **Look up ZIP**. Forecasts work worldwide; severe-weather alerts are US only. The app ships with no location baked in and fetches nothing for a place you have not chosen.
+Open the Portal's app grid and launch **Stillwatch WX**. On first run it opens Settings with the ZIP keypad already up. Enter your 5-digit postal code and tap **Look up ZIP** — or tap **Detect ZIP** to have the app suggest one from your network address. Forecasts work worldwide; severe-weather alerts are US only. The app ships with no location baked in and fetches nothing for a place you have not chosen.
 
 ## Updating
 
