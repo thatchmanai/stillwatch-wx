@@ -274,3 +274,12 @@ education, and porting it to other Portal hardware all count. Commercial
 use is not permitted. PolyForm Noncommercial is not an OSI-approved
 open-source license; it is a source-available license with a
 noncommercial condition.
+---
+
+*Research you can trust.*
+
+*Co-Researched & Co-Created With Muse*
+
+*I set the direction for this app and worked iteratively with Muse (Henry) on the building, testing, and releases. I reviewed the findings, ruled on the changes, and revised the final version to match my judgment.*
+
+*We collaborated, argued and iterated from this repo's creation on December 14, 2026 through the v2.94 release on December 25, 2026, which published the Stutter tone and deleted the v2.92 asset.*
